@@ -58,10 +58,10 @@ index e75cb228f8d99462ccecf7780098ea97ae7cfe02..afc17284773204563f4c90b4860758e6
  #endif
 diff --git forkSrcPrefix/video/out/vulkan/context_moltenvk.m forkDstPrefix/video/out/vulkan/context_moltenvk.m
 new file mode 100644
-index 0000000000000000000000000000000000000000..445b907f795b24b8df80389394d4ae7b3f94c6e5
+index 0000000000000000000000000000000000000000..0000000000000000000000000000000000000000
 --- /dev/null
 +++ forkDstPrefix/video/out/vulkan/context_moltenvk.m
-@@ -0,0 +1,96 @@
+@@ -0,0 +1,137 @@
 +/*
 + * This file is part of mpv.
 + *
@@ -90,7 +90,33 @@ index 0000000000000000000000000000000000000000..445b907f795b24b8df80389394d4ae7b
 +struct priv {
 +    struct mpvk_ctx vk;
 +    CAMetalLayer *layer;
++    // The size the swapchain was last resized to.
++    int width;
++    int height;
 +};
++
++// The embedding app owns the layer and keeps its drawableSize in step with the view (in pixels). mpv has no window of
++// its own here, so the layer is the only source of the output size.
++static bool layer_size(struct priv *p, int *w, int *h)
++{
++    CGSize s = p->layer.drawableSize;
++    *w = (int)s.width;
++    *h = (int)s.height;
++    return *w > 0 && *h > 0;
++}
++
++static bool resize(struct ra_ctx *ctx, int w, int h)
++{
++    struct priv *p = ctx->priv;
++    // vo_reconfig sets dwidth/dheight to the video size; the output size is the layer's.
++    ctx->vo->dwidth = w;
++    ctx->vo->dheight = h;
++    if (w == p->width && h == p->height)
++        return true;
++    p->width = w;
++    p->height = h;
++    return ra_vk_ctx_resize(ctx, w, h);
++}
 +
 +static void moltenvk_uninit(struct ra_ctx *ctx)
 +{
@@ -140,14 +166,29 @@ index 0000000000000000000000000000000000000000..445b907f795b24b8df80389394d4ae7b
 +static bool moltenvk_reconfig(struct ra_ctx *ctx)
 +{
 +    struct priv *p = ctx->priv;
-+    CGSize s = p->layer.drawableSize;
-+    ra_vk_ctx_resize(ctx, s.width, s.height);
-+    return true;
++    int w, h;
++    if (!layer_size(p, &w, &h))
++        return false;
++    // Force the swapchain size on every reconfig: it may have been created before the layer had its final size.
++    p->width = p->height = 0;
++    return resize(ctx, w, h);
 +}
 +
++// Called by the VO on every frame and wakeup: follow the layer when the app resized it, so the picture is laid out
++// for the new size at once (also while paused, through VO_EVENT_EXPOSE).
 +static int moltenvk_control(struct ra_ctx *ctx, int *events, int request, void *arg)
 +{
-+    return VO_NOTIMPL;
++    if (request != VOCTRL_CHECK_EVENTS)
++        return VO_NOTIMPL;
++
++    struct priv *p = ctx->priv;
++    int w, h;
++    if (layer_size(p, &w, &h) && (w != p->width || h != p->height)) {
++        if (!resize(ctx, w, h))
++            return VO_ERROR;
++        *events |= VO_EVENT_RESIZE | VO_EVENT_EXPOSE;
++    }
++    return VO_TRUE;
 +}
 +
 +const struct ra_ctx_fns ra_ctx_vulkan_moltenvk = {
