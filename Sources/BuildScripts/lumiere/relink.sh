@@ -27,10 +27,11 @@ MIN_TVOS="15.0"
 
 usage() {
     cat <<EOF
-Usage: $(basename "$0") --archives <dir> --out <dir> [--extra-object <file.o>]...
+Usage: $(basename "$0") --archives <dir> --out <dir> [--platform <macos|ios|tvos>]...
+                 [--extra-object <file.o>]...
 
 Links Libmpv and the archives listed in archives.txt into one dynamic Libmpv.framework per
-slice of the input Libmpv.xcframework, then writes:
+slice of the input Libmpv.xcframework (or of the platforms chosen with --platform), then writes:
 
   <out>/Libmpv.xcframework       the dynamic xcframework
   <out>/Libmpv.xcframework.zip   the same, zipped without AppleDouble files
@@ -40,6 +41,10 @@ Options:
                           (<dir>/Libavcodec.xcframework) or one folder per library
                           (<dir>/Libavcodec/Libavcodec.xcframework, as SwiftPM stores them).
   --out <dir>             Output directory (created if missing; existing results are replaced).
+  --platform <name>       Build only the slices of this platform: macos, ios, or tvos (may be
+                          repeated; ios and tvos include their simulator slices). Default: every
+                          platform the input Libmpv.xcframework ships. Use --platform macos when
+                          you rebuilt components for macOS only (all Lumière needs).
   --extra-object <file>   Additional object file to link in (may be repeated). It is used for
                           every slice architecture and platform it was compiled for and skipped
                           for the others.
@@ -55,6 +60,7 @@ die() {
 ARCHIVES_DIR=""
 OUT_DIR=""
 EXTRA_OBJECTS=()
+PLATFORMS=()
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -72,6 +78,14 @@ while [ $# -gt 0 ]; do
             [ $# -ge 2 ] || die "--extra-object needs a file"
             [ -f "$2" ] || die "extra object not found: $2"
             EXTRA_OBJECTS+=("$(cd "$(dirname "$2")" && pwd)/$(basename "$2")")
+            shift 2
+            ;;
+        --platform)
+            [ $# -ge 2 ] || die "--platform needs a platform name"
+            case "$2" in
+                macos | ios | tvos) PLATFORMS+=("$2") ;;
+                *) die "unknown platform: $2 (expected macos, ios, or tvos)" ;;
+            esac
             shift 2
             ;;
         -h | --help)
@@ -167,11 +181,36 @@ SLICE_COUNT="$(plutil -extract AvailableLibraries raw -o - "$LIBMPV_PLIST")"
 EXPORTS_FILE="$WORK_DIR/exports.txt"
 echo '_mpv_*' >"$EXPORTS_FILE"
 
+# Returns success when the slice's platform was requested (or no --platform was given).
+platform_requested() {
+    local requested
+    [ ${#PLATFORMS[@]} -eq 0 ] && return 0
+    for requested in "${PLATFORMS[@]}"; do
+        [ "$requested" = "$1" ] && return 0
+    done
+    return 1
+}
+
+# Every requested platform must exist in the input Libmpv.
+for requested in ${PLATFORMS[@]+"${PLATFORMS[@]}"}; do
+    found=""
+    for ((index = 0; index < SLICE_COUNT; index++)); do
+        if [ "$(plutil -extract "AvailableLibraries.$index.SupportedPlatform" raw -o - "$LIBMPV_PLIST")" = "$requested" ]; then
+            found=1
+        fi
+    done
+    [ -n "$found" ] || die "the input Libmpv.xcframework has no $requested slice"
+done
+
 XCFRAMEWORK_ARGS=()
 
 for ((index = 0; index < SLICE_COUNT; index++)); do
     slice="$(plutil -extract "AvailableLibraries.$index.LibraryIdentifier" raw -o - "$LIBMPV_PLIST")"
     platform="$(plutil -extract "AvailableLibraries.$index.SupportedPlatform" raw -o - "$LIBMPV_PLIST")"
+    if ! platform_requested "$platform"; then
+        echo "==> $slice (skipped, platform not requested)"
+        continue
+    fi
     variant="$(plutil -extract "AvailableLibraries.$index.SupportedPlatformVariant" raw -o - "$LIBMPV_PLIST" 2>/dev/null || true)"
     arch_count="$(plutil -extract "AvailableLibraries.$index.SupportedArchitectures" raw -o - "$LIBMPV_PLIST")"
     archs=()
@@ -297,8 +336,9 @@ for ((index = 0; index < SLICE_COUNT; index++)); do
         plist_path="$contents/Info.plist"
     fi
     lipo -create "${arch_binaries[@]}" -output "$contents/Libmpv"
-    cp -R "$static_framework/Headers" "$contents/Headers"
-    cp -R "$static_framework/Modules" "$contents/Modules"
+    # -L: on macOS the static framework's Headers and Modules may be symlinks into Versions/.
+    cp -RL "$static_framework/Headers" "$contents/Headers"
+    cp -RL "$static_framework/Modules" "$contents/Modules"
     sed -e "s|@BUNDLE_IDENTIFIER@|$BUNDLE_IDENTIFIER|" \
         -e "s|@SHORT_VERSION@|$SHORT_VERSION|" \
         -e "s|@BUNDLE_VERSION@|$BUNDLE_VERSION|" \
