@@ -16,8 +16,11 @@ This guide describes how. It uses the scripts in `Sources/BuildScripts/lumiere/`
 ## What the framework must provide
 
 Libmpv.framework exports only the mpv client API (`mpv_*`). Lumiere calls nothing else. Your build must keep the
-`mpv_*` API of the shipped version: mpv client API **2.5** (`MPV_CLIENT_API_VERSION` in `mpv/client.h` of the
-framework's headers). A build with an incompatible API will not work with Lumiere.
+`mpv_*` API of the shipped version: mpv client API **2.5** (`MPV_CLIENT_API_VERSION` in `mpv/client.h`). A build
+with an incompatible API will not work with Lumiere. The header is in the relinked xcframework, at
+`Libmpv.xcframework/<slice>/Libmpv.framework/Headers/mpv/client.h` (for example
+`Libmpv.xcframework/macos-arm64_x86_64/…`); the framework embedded in `Lumiere.app` carries no headers, because
+Xcode strips them when it embeds a framework.
 
 ## Steps
 
@@ -32,16 +35,28 @@ framework's headers). A build with an incompatible API will not work with Lumier
    scripts are in `Sources/BuildScripts/`; see the `Makefile` and the `README.md` of this repository. Collect the
    result as static xcframeworks in the same layout as MPVKit's release assets (one `<Name>.xcframework` per
    library, flat in one directory, or one folder per library as SwiftPM stores them). The libraries that go into
-   the framework are listed in `Sources/BuildScripts/lumiere/archives.txt`. Libraries you did not change can come
-   from MPVKit's official static 1.0.0 assets, which `Package.swift` of this fork no longer lists:
-   download `<Name>.xcframework.zip` from
-   `https://github.com/mpvkit/MPVKit/releases/download/1.0.0/<Name>.xcframework.zip` (the LGPL variants, not
-   the `-GPL` ones) and unzip. `Libmpv` itself must come from this fork's rebuild (it carries Lumiere's patches).
+   the framework are listed in `Sources/BuildScripts/lumiere/archives.txt`.
+
+   The libraries you did not change come as the static assets MPVKit 1.0.0 uses (the LGPL-compatible ones, not the
+   `-GPL` variants): the FFmpeg libraries from [MPVKit's release 1.0.0](https://github.com/mpvkit/MPVKit/releases/tag/1.0.0),
+   every other library from the release of its build repository (`mpvkit/openssl-build` 3.3.5,
+   `mpvkit/gnutls-build` 3.8.11, `mpvkit/libass-build` 0.17.5, `mpvkit/moltenvk-build` 1.4.2,
+   `mpvkit/libplacebo-build` 7.360.1, …). `Sources/BuildScripts/lumiere/fetch-archives.sh` lists the URL and the
+   SHA-256 sum of each one, downloads all of them, checks the sums, and unpacks them into one directory:
+
+   ```sh
+   Sources/BuildScripts/lumiere/fetch-archives.sh --out <archives directory>
+   ```
+
+   Then put your rebuilt libraries into that directory, replacing the downloaded ones of the same name.
+   `Libmpv.xcframework` itself must come from this fork's rebuild (it carries Lumiere's patches): build it as
+   `ThirdParty/MPVKit/README.md` of Lumiere describes, or as the `README.md` here does, and copy
+   `dist/release/xcframework/Libmpv.xcframework` into the directory.
 
 2. **Relink** them into one dynamic framework with `Sources/BuildScripts/lumiere/relink.sh`:
 
    ```sh
-   Sources/BuildScripts/lumiere/relink.sh --archives <directory with the xcframeworks> --out <output directory> \
+   Sources/BuildScripts/lumiere/relink.sh --archives <archives directory> --out <output directory> \
        --platform macos
    ```
 
@@ -50,21 +65,26 @@ framework's headers). A build with an incompatible API will not work with Lumier
    is all Lumiere needs. `--extra-object <file.o>` links an additional object file into the framework.
    The script writes `<output directory>/Libmpv.xcframework` and `Libmpv.xcframework.zip`.
 
-3. **Replace the framework in the app.** Quit Lumiere, then copy the macOS slice over the one in the app, for
-   example:
+3. **Replace the framework in a copy of the app.** Work on a copy outside `/Applications`, not on the installed
+   app: macOS remembers the signature of an app by its path, and it may keep Terminal from changing an app in
+   `/Applications` (App Management). Quit Lumiere, then:
 
    ```sh
-   rm -rf "Lumiere.app/Contents/Frameworks/Libmpv.framework"
+   mkdir ~/Relinked
+   ditto --noqtn /Applications/Lumiere.app ~/Relinked/Lumiere.app
+   rm -rf ~/Relinked/Lumiere.app/Contents/Frameworks/Libmpv.framework
    ditto <output directory>/Libmpv.xcframework/macos-arm64_x86_64/Libmpv.framework \
-       "Lumiere.app/Contents/Frameworks/Libmpv.framework"
+       ~/Relinked/Lumiere.app/Contents/Frameworks/Libmpv.framework
    ```
 
-   (The slice folder is named after the architectures the framework contains, for example `macos-arm64`.)
+   (The slice folder is named after the architectures the framework contains, for example `macos-arm64`.
+   `--noqtn` leaves out the quarantine mark the downloaded app may carry, so macOS treats the copy as an app you
+   built yourself rather than as a fresh download.)
 
-4. **Re-sign all nested code** with `Sources/BuildScripts/lumiere/resign.sh`:
+4. **Re-sign all nested code** of the copy with `Sources/BuildScripts/lumiere/resign.sh`:
 
    ```sh
-   Sources/BuildScripts/lumiere/resign.sh "Lumiere.app" "<signing identity>"
+   Sources/BuildScripts/lumiere/resign.sh ~/Relinked/Lumiere.app "<signing identity>"
    ```
 
    The script re-signs Sparkle's nested code in Sparkle's documented order, every other framework in
@@ -77,7 +97,10 @@ framework's headers). A build with an incompatible API will not work with Lumier
    - **Ad hoc**, with `-` as the identity. An ad-hoc signature has no Team ID, so this works only without the
      Hardened Runtime; `resign.sh` drops it (no `-o runtime`) for ad-hoc signing.
 
-   Neither path asks you to change a security setting of your Mac.
+5. **Install the copy.** In the Finder, move `~/Relinked/Lumiere.app` into `/Applications` and replace the old app
+   when asked (the Finder may ask for your administrator password). Then open Lumiere.
+
+   None of these steps asks you to change a security setting of your Mac.
 
 ## After re-signing
 
