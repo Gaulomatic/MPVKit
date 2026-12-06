@@ -70,7 +70,7 @@ Xcode strips them when it embeds a framework.
    `/Applications` (App Management). Quit Lumiere, then:
 
    ```sh
-   mkdir ~/Relinked
+   mkdir -p ~/Relinked && rm -rf ~/Relinked/Lumiere.app
    ditto --noqtn /Applications/Lumiere.app ~/Relinked/Lumiere.app
    rm -rf ~/Relinked/Lumiere.app/Contents/Frameworks/Libmpv.framework
    ditto <output directory>/Libmpv.xcframework/macos-arm64_x86_64/Libmpv.framework \
@@ -78,8 +78,10 @@ Xcode strips them when it embeds a framework.
    ```
 
    (The slice folder is named after the architectures the framework contains, for example `macos-arm64`.
-   `--noqtn` leaves out the quarantine mark the downloaded app may carry, so macOS treats the copy as an app you
-   built yourself rather than as a fresh download.)
+   `--noqtn` leaves out the quarantine mark the downloaded app carries. Without it, Gatekeeper does not run its
+   first-launch check on this copy, just as it does not for any app you build yourself. That is the point: the copy
+   now holds code you built and signed, which Gatekeeper would otherwise refuse (your signature is not notarized).
+   It affects only this copy, not your Mac's settings.)
 
 4. **Re-sign all nested code** of the copy with `Sources/BuildScripts/lumiere/resign.sh`:
 
@@ -100,7 +102,8 @@ Xcode strips them when it embeds a framework.
 5. **Install the copy.** In the Finder, move `~/Relinked/Lumiere.app` into `/Applications` and replace the old app
    when asked (the Finder may ask for your administrator password). Then open Lumiere.
 
-   None of these steps asks you to change a security setting of your Mac.
+   None of these steps changes a security setting of your Mac. The only exception they make is the missing
+   quarantine mark on your own copy (step 3).
 
 ## After re-signing
 
