@@ -21,12 +21,22 @@ framework's headers). A build with an incompatible API will not work with Lumier
 
 ## Steps
 
+0. **Get the sources** at the release tag; the paths below are relative to the clone:
+
+   ```sh
+   git clone --branch 1.0.0-lumiere.3 https://github.com/Gaulomatic/MPVKit.git
+   cd MPVKit
+   ```
+
 1. **Rebuild the component** you want to change (mpv, FFmpeg, or any other library) with MPVKit's build. The build
    scripts are in `Sources/BuildScripts/`; see the `Makefile` and the `README.md` of this repository. Collect the
    result as static xcframeworks in the same layout as MPVKit's release assets (one `<Name>.xcframework` per
    library, flat in one directory, or one folder per library as SwiftPM stores them). The libraries that go into
    the framework are listed in `Sources/BuildScripts/lumiere/archives.txt`. Libraries you did not change can come
-   from MPVKit's official 1.0.0 assets; `Libmpv` itself must come from this fork (it carries Lumiere's patches).
+   from MPVKit's official static 1.0.0 assets, which `Package.swift` of this fork no longer lists:
+   download `<Name>.xcframework.zip` from
+   `https://github.com/mpvkit/MPVKit/releases/download/1.0.0/<Name>.xcframework.zip` (the LGPL variants, not
+   the `-GPL` ones) and unzip. `Libmpv` itself must come from this fork's rebuild (it carries Lumiere's patches).
 
 2. **Relink** them into one dynamic framework with `Sources/BuildScripts/lumiere/relink.sh`:
 
