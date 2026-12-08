@@ -5,8 +5,9 @@
 #
 # MPVKit ships every library as a static archive. This script takes such a set of static
 # xcframeworks (the official MPVKit assets, the fork's patched Libmpv, or your own rebuilds in
-# the same layout) and produces a replaceable dynamic framework that exports only the mpv client
-# API (`mpv_*`). It is the relinking step described in RELINKING.md.
+# the same layout) and produces a replaceable dynamic framework that exports the mpv client API
+# (`mpv_*`) and the public API of libavformat, libavcodec, libavutil, and libswresample, and
+# nothing else. It is the relinking step described in RELINKING.md.
 #
 # The slices built are exactly the slices the input Libmpv.xcframework ships. Every archive
 # listed in archives.txt must provide each of these slices.

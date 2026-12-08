@@ -15,9 +15,12 @@ This guide describes how. It uses the scripts in `Sources/BuildScripts/lumiere/`
 
 ## What the framework must provide
 
-Libmpv.framework exports only the mpv client API (`mpv_*`). Lumiere calls nothing else. Your build must keep the
-`mpv_*` API of the shipped version: mpv client API **2.5** (`MPV_CLIENT_API_VERSION` in `mpv/client.h`). A build
-with an incompatible API will not work with Lumiere. The header is in the relinked xcframework, at
+Libmpv.framework exports the mpv client API (`mpv_*`) and the public API of FFmpeg's libavformat, libavcodec,
+libavutil, and libswresample (`av_*`, `avcodec_*`, `avformat_*`, `avio_*`, `avutil_*`, `swr_*`, `swresample_*`,
+`avsubtitle_free`). Lumiere calls nothing else: libmpv for playback, the FFmpeg API to remux files and convert audio
+to E-AC-3. Your build must keep both APIs of the shipped version: mpv client API **2.5** (`MPV_CLIENT_API_VERSION`
+in `mpv/client.h`), and the FFmpeg n8.1.2 libraries with the major versions of that release and the `ac3` and `eac3`
+encoders. A build with an incompatible API, or without these encoders, will not work with Lumiere. The header is in the relinked xcframework, at
 `Libmpv.xcframework/<slice>/Libmpv.framework/Headers/mpv/client.h` (for example
 `Libmpv.xcframework/macos-arm64_x86_64/…`); the framework embedded in `Lumiere.app` carries no headers, because
 Xcode strips them when it embeds a framework.
@@ -37,9 +40,11 @@ Xcode strips them when it embeds a framework.
    library, flat in one directory, or one folder per library as SwiftPM stores them). The libraries that go into
    the framework are listed in `Sources/BuildScripts/lumiere/archives.txt`.
 
-   The libraries you did not change come as the static assets MPVKit 1.0.0 uses (the LGPL-compatible ones, not the
-   `-GPL` variants): the FFmpeg libraries from [MPVKit's release 1.0.0](https://github.com/mpvkit/MPVKit/releases/tag/1.0.0),
-   every other library from the release of its build repository (`mpvkit/openssl-build` 3.3.5,
+   `Libmpv.xcframework` and the seven FFmpeg xcframeworks always come from this fork's own build (`make build`, see
+   the `README.md` here or `ThirdParty/MPVKit/README.md` of Lumiere): Libmpv carries Lumiere's patches, and FFmpeg
+   adds the `ac3` and `eac3` encoders to MPVKit's configure options. The other libraries come as the static assets
+   MPVKit 1.0.0 uses (the LGPL-compatible ones, not the `-GPL` variants), each from the release of its build
+   repository (`mpvkit/openssl-build` 3.3.5,
    `mpvkit/gnutls-build` 3.8.11, `mpvkit/libass-build` 0.17.5, `mpvkit/moltenvk-build` 1.4.2,
    `mpvkit/libplacebo-build` 7.360.1, …). `Sources/BuildScripts/lumiere/fetch-archives.sh` lists the URL and the
    SHA-256 sum of each one, downloads all of them, checks the sums, and unpacks them into one directory:
@@ -48,10 +53,9 @@ Xcode strips them when it embeds a framework.
    Sources/BuildScripts/lumiere/fetch-archives.sh --out <archives directory>
    ```
 
-   Then put your rebuilt libraries into that directory, replacing the downloaded ones of the same name.
-   `Libmpv.xcframework` itself must come from this fork's rebuild (it carries Lumiere's patches): build it as
-   `ThirdParty/MPVKit/README.md` of Lumiere describes, or as the `README.md` here does, and copy
-   `dist/release/xcframework/Libmpv.xcframework` into the directory.
+   Then copy `Libmpv.xcframework` and the FFmpeg xcframeworks (`Libavcodec`, `Libavdevice`, `Libavfilter`,
+   `Libavformat`, `Libavutil`, `Libswresample`, `Libswscale`) from `dist/release/xcframework/` of the build into
+   that directory, and put your rebuilt libraries there too, replacing the ones of the same name.
 
 2. **Relink** them into one dynamic framework with `Sources/BuildScripts/lumiere/relink.sh`:
 
