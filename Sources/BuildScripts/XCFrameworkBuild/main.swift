@@ -681,6 +681,8 @@ private class BuildFFMPEG: BaseBuild {
         "--enable-encoder=aac", "--enable-encoder=alac", "--enable-encoder=flac", "--enable-encoder=pcm*",
         "--enable-encoder=movtext", "--enable-encoder=mpeg4", "--enable-encoder=h264_videotoolbox",
         "--enable-encoder=hevc_videotoolbox", "--enable-encoder=prores", "--enable-encoder=prores_videotoolbox",
+        // Lumière: FFmpeg's own (LGPL) AC-3 and E-AC-3 encoders, for converting DTS and TrueHD in Media Intake.
+        "--enable-encoder=ac3", "--enable-encoder=eac3",
         // ./configure --list-protocols
         "--enable-protocols",
         // ./configure --list-demuxers

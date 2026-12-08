@@ -177,9 +177,21 @@ LIBMPV_XCFRAMEWORK="$(find_xcframework Libmpv)"
 LIBMPV_PLIST="$LIBMPV_XCFRAMEWORK/Info.plist"
 SLICE_COUNT="$(plutil -extract AvailableLibraries raw -o - "$LIBMPV_PLIST")"
 
-# The `_mpv_*` exports list keeps every FFmpeg and helper symbol private to the framework.
+# The exports list makes the mpv client API (`mpv_*`) and the public API of libavformat, libavcodec,
+# libavutil, and libswresample visible (Lumière's Media Intake remuxes and converts audio with them).
+# FFmpeg's internal symbols (`ff_*`, `avpriv_*`) and every other library stay private to the framework.
 EXPORTS_FILE="$WORK_DIR/exports.txt"
-echo '_mpv_*' >"$EXPORTS_FILE"
+cat >"$EXPORTS_FILE" <<'EXPORTS'
+_mpv_*
+_av_*
+_avcodec_*
+_avformat_*
+_avio_*
+_avutil_*
+_avsubtitle_free
+_swr_*
+_swresample_*
+EXPORTS
 
 # Returns success when the slice's platform was requested (or no --platform was given).
 platform_requested() {
