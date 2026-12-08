@@ -53,9 +53,10 @@ Xcode strips them when it embeds a framework.
    Sources/BuildScripts/lumiere/fetch-archives.sh --out <archives directory>
    ```
 
-   Then copy `Libmpv.xcframework` and the FFmpeg xcframeworks (`Libavcodec`, `Libavdevice`, `Libavfilter`,
-   `Libavformat`, `Libavutil`, `Libswresample`, `Libswscale`) from `dist/release/xcframework/` of the build into
-   that directory, and put your rebuilt libraries there too, replacing the ones of the same name.
+   Then unpack `Libmpv` and the FFmpeg libraries (`Libavcodec`, `Libavdevice`, `Libavfilter`, `Libavformat`,
+   `Libavutil`, `Libswresample`, `Libswscale`) from the build's `dist/release/<Name>.xcframework.zip` into that
+   directory (`unzip -o dist/release/<Name>.xcframework.zip -d <archives directory>`), and put your rebuilt
+   libraries there too, replacing the ones of the same name.
 
 2. **Relink** them into one dynamic framework with `Sources/BuildScripts/lumiere/relink.sh`:
 

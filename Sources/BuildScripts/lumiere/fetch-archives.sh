@@ -144,4 +144,4 @@ if [ ${#FAILED[@]} -gt 0 ]; then
     exit 1
 fi
 
-echo "Done: $OUT_DIR (add Libmpv.xcframework and the seven FFmpeg xcframeworks from dist/release/xcframework, then run relink.sh --archives $OUT_DIR)"
+echo "Done: $OUT_DIR (unpack Libmpv and the seven FFmpeg <Name>.xcframework.zip from dist/release into it, then run relink.sh --archives $OUT_DIR)"
