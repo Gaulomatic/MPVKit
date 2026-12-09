@@ -1,8 +1,8 @@
 # Sources of the bundled components
 
 Lumière ships `Libmpv.framework`: one dynamic library that `Sources/BuildScripts/lumiere/relink.sh` links from
-MPVKit 1.0.0's static archives (listed in `Sources/BuildScripts/lumiere/archives.txt`) and this fork's patched
-`Libmpv`. This file lists every component inside it, its exact version, its license, and where its source code is.
+MPVKit 1.0.0's static archives (listed in `Sources/BuildScripts/lumiere/archives.txt`), this fork's patched `Libmpv`,
+and this fork's build of FFmpeg (MPVKit's configure options plus the `ac3` and `eac3` encoders). This file lists every component inside it, its exact version, its license, and where its source code is.
 Sparkle, Lumière's updater, is listed at the end.
 
 The versions are the ones MPVKit 1.0.0 builds: `Sources/BuildScripts/XCFrameworkBuild/main.swift` names each
@@ -11,7 +11,7 @@ dependency build repository release (`mpvkit/*-build`), and that repository's
 
 ## Source offer (LGPL components)
 
-The release [`1.0.0-lumiere.3`](https://github.com/Gaulomatic/MPVKit/releases/tag/1.0.0-lumiere.3) carries one
+The release [`1.0.0-lumiere.4`](https://github.com/Gaulomatic/MPVKit/releases/tag/1.0.0-lumiere.4) carries one
 source archive per LGPL component and the build recipe of each dependency build repository that built one, at the
 tag MPVKit 1.0.0 uses (`<repository>-<tag>.tar.gz`), all produced by `Sources/BuildScripts/lumiere/collect-sources.sh`,
 with SHA-256 sums in `SHA256SUMS`. Together with the build scripts and patches in this repository at that tag, they
@@ -21,7 +21,7 @@ relink the framework.
 | Component | Version | License | Source (release asset) | Build recipe |
 |---|---|---|---|---|
 | mpv | 0.41.0 | LGPL-2.1-or-later (`-Dgpl=false`) | `mpv-0.41.0.tar.gz` + `mpv-0.41.0-patches.tar.gz` (MPVKit's and Lumière's patches) | this repository, `Sources/BuildScripts/XCFrameworkBuild/main.swift`, `Sources/BuildScripts/patch/libmpv` |
-| FFmpeg (libavcodec, libavdevice, libavfilter, libavformat, libavutil, libswresample, libswscale) | n8.1.2 | LGPL-3.0-or-later (`--enable-version3`, no `--enable-gpl`) | `FFmpeg-n8.1.2.tar.gz` | this repository, `Sources/BuildScripts/XCFrameworkBuild/main.swift` (configure flags; its one source edit, in `libavcodec/videotoolbox.c`, is done by that script) |
+| FFmpeg (libavcodec, libavdevice, libavfilter, libavformat, libavutil, libswresample, libswscale) | n8.1.2 | LGPL-3.0-or-later (`--enable-version3`, no `--enable-gpl`) | `FFmpeg-n8.1.2.tar.gz` | this repository, `Sources/BuildScripts/XCFrameworkBuild/main.swift` (configure flags, including the `ac3` and `eac3` encoders this fork adds; its one source edit, in `libavcodec/videotoolbox.c`, is done by that script) |
 | GnuTLS, with its included libtasn1 (LGPL-2.1-or-later) and gnulib's libunistring modules (LGPL-3.0-or-later or GPL-2.0-or-later) | 3.8.11 | LGPL-2.1-or-later | `gnutls-3.8.11.tar.xz` | `gnutls-build-3.8.11.tar.gz` ([mpvkit/gnutls-build 3.8.11](https://github.com/mpvkit/gnutls-build/tree/3.8.11)) |
 | Nettle (libnettle, libhogweed) | 3.10 (tag `nettle_3.10_release_20240616`) | LGPL-3.0-or-later or GPL-2.0-or-later | `nettle-3.10.tar.gz` | `gnutls-build-3.8.11.tar.gz` ([mpvkit/gnutls-build 3.8.11](https://github.com/mpvkit/gnutls-build/tree/3.8.11)) |
 | GNU MP | 6.2.1 (mirror `alisw/GMP`, tag `v6.2.1`) | LGPL-3.0-or-later or GPL-2.0-or-later | `gmp-6.2.1.tar.gz` | `gnutls-build-3.8.11.tar.gz` ([mpvkit/gnutls-build 3.8.11](https://github.com/mpvkit/gnutls-build/tree/3.8.11)) |

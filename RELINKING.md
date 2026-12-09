@@ -6,9 +6,9 @@ This guide describes how. It uses the scripts in `Sources/BuildScripts/lumiere/`
 
 ## Sources
 
-- This repository at the tag `1.0.0-lumiere.3`: the patches, the build scripts, and the relink and re-sign
+- This repository at the tag `1.0.0-lumiere.4`: the patches, the build scripts, and the relink and re-sign
   scripts.
-- The source archives attached to the release `1.0.0-lumiere.3` of this repository, one per LGPL component, with a
+- The source archives attached to the release `1.0.0-lumiere.4` of this repository, one per LGPL component, with a
   `SOURCES.md` that lists every component, its version, its license, and where its source is.
 - Upstream: [MPVKit 1.0.0](https://github.com/mpvkit/MPVKit/releases/tag/1.0.0),
   [mpv](https://github.com/mpv-player/mpv) 0.41.0, [FFmpeg](https://github.com/FFmpeg/FFmpeg) n8.1.2.
@@ -30,7 +30,7 @@ Xcode strips them when it embeds a framework.
 0. **Get the sources** at the release tag; the paths below are relative to the clone:
 
    ```sh
-   git clone --branch 1.0.0-lumiere.3 https://github.com/Gaulomatic/MPVKit.git
+   git clone --branch 1.0.0-lumiere.4 https://github.com/Gaulomatic/MPVKit.git
    cd MPVKit
    ```
 

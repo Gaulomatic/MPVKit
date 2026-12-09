@@ -4,7 +4,7 @@
 # Libmpv.framework contains, in the exact version MPVKit 1.0.0 built, together with the build
 # recipes of the dependency build repositories that built them, and writes SHA-256 sums.
 #
-# The archives are attached to the fork's release (1.0.0-lumiere.3) as the source offer for the
+# The archives are attached to the fork's release (1.0.0-lumiere.4) as the source offer for the
 # LGPL components. Together with the build scripts and patches in this repository's tag, they are
 # the recipe for the bundled LGPL libraries; the recipes of mpvkit's dependency build repositories
 # (mpvkit/*-build, see SOURCES.md) are archived here at their tags, so the offer does not depend on
@@ -21,7 +21,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 
 # The release whose patches the source offer carries.
-RELEASE_TAG="1.0.0-lumiere.3"
+RELEASE_TAG="1.0.0-lumiere.4"
 
 usage() {
     cat <<EOF
