@@ -11,7 +11,7 @@ dependency build repository release (`mpvkit/*-build`), and that repository's
 
 ## Source offer (LGPL components)
 
-The release [`1.0.0-lumiere.4`](https://github.com/Gaulomatic/MPVKit/releases/tag/1.0.0-lumiere.4) carries one
+The release [`1.0.0-lumiere.5`](https://github.com/Gaulomatic/MPVKit/releases/tag/1.0.0-lumiere.5) carries one
 source archive per LGPL component and the build recipe of each dependency build repository that built one, at the
 tag MPVKit 1.0.0 uses (`<repository>-<tag>.tar.gz`), all produced by `Sources/BuildScripts/lumiere/collect-sources.sh`,
 with SHA-256 sums in `SHA256SUMS`. Together with the build scripts and patches in this repository at that tag, they

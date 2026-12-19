@@ -1,0 +1,77 @@
+From f3b0971404c566fa24641854b9cd39d3b12f345a Mon Sep 17 00:00:00 2001
+From: Tobias Punke <tobias@punke.eu>
+Date: Sat, 19 Dec 2026 11:44:27 +0100
+Subject: [PATCH] ao_avfoundation: add an option to spatialize mono and stereo
+
+AVSampleBufferAudioRenderer spatializes only multichannel sound by
+default. --avfoundation-spatialize-stereo lets macOS spatialize mono and
+stereo too (AirPods with head tracking), as AVPlayer does for video.
+---
+ DOCS/man/ao.rst             |  4 ++++
+ audio/out/ao_avfoundation.m | 16 ++++++++++++++++
+ 2 files changed, 20 insertions(+)
+
+diff --git a/DOCS/man/ao.rst b/DOCS/man/ao.rst
+index 7eb7c97..c0ab703 100644
+--- a/DOCS/man/ao.rst
++++ b/DOCS/man/ao.rst
+@@ -159,6 +159,10 @@ Available audio output drivers are:
+         if mpv is not started out of the bundle,
+         though playback with spatial audio off always works.
+ 
++    ``--avfoundation-spatialize-stereo=<yes|no>``
++        Let macOS spatialize mono and stereo sound too, not only
++        multichannel sound (macOS 12 or later). Default: no.
++
+ ``audiounit`` (iOS only)
+     Native iOS audio output driver using ``AudioUnits`` and AudioToolbox.
+ 
+diff --git a/audio/out/ao_avfoundation.m b/audio/out/ao_avfoundation.m
+index c13f601..e8b4d1d 100644
+--- a/audio/out/ao_avfoundation.m
++++ b/audio/out/ao_avfoundation.m
+@@ -22,6 +22,7 @@
+ #include "common/common.h"
+ #include "common/msg.h"
+ #include "internal.h"
++#include "options/m_option.h"
+ #include "osdep/timer.h"
+ #include "ta/ta_talloc.h"
+ 
+@@ -45,6 +46,7 @@ struct priv {
+     CMAudioFormatDescriptionRef format_description;
+     AVObserver *observer;
+     int64_t end_time_av;
++    bool spatialize_stereo;
+ };
+ 
+ static int64_t CMTimeGetNanoseconds(CMTime time)
+@@ -256,6 +258,15 @@ static int init(struct ao *ao)
+     }
+ #endif
+ 
++#if HAVE_MACOS_12_FEATURES
++    // The renderer spatializes only multichannel sound by default; mono and stereo stay plain unless asked for.
++    if (@available(macOS 12.0, *)) {
++        p->renderer.allowedAudioSpatializationFormats = p->spatialize_stereo
++            ? AVAudioSpatializationFormatMonoStereoAndMultichannel
++            : AVAudioSpatializationFormatMultichannel;
++    }
++#endif
++
+     [p->synchronizer addRenderer:p->renderer];
+ #if HAVE_MACOS_11_3_FEATURES
+     if (@available(tvOS 14.5, iOS 14.5, macOS 11.3, *)) {
+@@ -369,4 +380,9 @@ const struct ao_driver audio_out_avfoundation = {
+     .list_devs      = ca_get_device_list,
+ #endif
+     .priv_size      = sizeof(struct priv),
++    .options = (const struct m_option[]){
++        {"spatialize-stereo", OPT_BOOL(spatialize_stereo)},
++        {0}
++    },
++    .options_prefix = "avfoundation",
+ };
+-- 
+2.56.1
+
