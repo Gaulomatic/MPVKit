@@ -21,8 +21,8 @@ let package = Package(
 
         .binaryTarget(
             name: "Libmpv",
-            url: "https://github.com/Gaulomatic/MPVKit/releases/download/1.0.0-lumiere.4/Libmpv.xcframework.zip",
-            checksum: "47fb51c6a9977d9c71b125ff3c1968648c4d3bf111d683d4fb25decfc4ac7444"
+            url: "https://github.com/Gaulomatic/MPVKit/releases/download/1.0.0-lumiere.5/Libmpv.xcframework.zip",
+            checksum: "98ca4bcef5f6317a93188d6922d06c72840abb086d290827f33bcd7caa5cf984"
         ),
         //AUTO_GENERATE_TARGETS_END//
     ]
